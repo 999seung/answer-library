@@ -98,13 +98,27 @@ npm.cmd start       # http://localhost:3000
 
 ### 2-1. 로그온 시 자동 시작
 
+**방법 A — 작업 스케줄러 (관리자 PowerShell 필요)**
+
 ```powershell
+# PowerShell을 "관리자 권한으로" 연 뒤 실행
 powershell -ExecutionPolicy Bypass -File .\scripts\install-autostart.ps1
 ```
 
 - `AnswerLibrary` 작업이 만들어지고, 다음 로그온부터 `npm start`가 자동 실행됩니다.
 - 해제: `Unregister-ScheduledTask -TaskName "AnswerLibrary" -Confirm:$false`
 - 코드를 수정했다면 `npm.cmd run build`를 다시 실행해야 반영됩니다.
+
+**방법 B — 시작프로그램 바로가기 (관리자 권한 불필요)**
+
+`액세스가 거부되었습니다` 오류가 나면 이 방법을 쓰세요.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\install-startup-shortcut.ps1
+```
+
+- 시작프로그램 폴더에 바로가기를 만들어 로그온 시 최소화 상태로 실행합니다.
+- 해제: `Remove-Item (Join-Path ([Environment]::GetFolderPath("Startup")) "AnswerLibrary.lnk")`
 
 ### 2-2. 절전 끄기 (항상 접속하려면)
 
