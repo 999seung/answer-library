@@ -1,0 +1,383 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", "맑은 고딕",
+    "Apple SD Gothic Neo", "Noto Sans KR", "Helvetica Neue", Arial, sans-serif;
+
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-300: #a5b4fc;
+  --color-brand-400: #818cf8;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+  --color-brand-800: #3730a3;
+  --color-brand-900: #312e81;
+
+  --color-canvas: #f4f5f7;
+  --color-surface: #ffffff;
+  --color-line: #e4e7ec;
+  --color-line-strong: #d0d5dd;
+  --color-ink: #101828;
+  --color-muted: #667085;
+  --color-subtle: #98a2b3;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-brand-200);
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+  }
+
+  [data-dragging="true"] {
+    cursor: grabbing;
+  }
+}
+
+@layer utilities {
+  .thin-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #cfd4dc transparent;
+  }
+
+  .thin-scroll::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+
+  .thin-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .thin-scroll::-webkit-scrollbar-thumb {
+    background-color: #d4d9e1;
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  .thin-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: #b9c0cb;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .checkerboard {
+    background-image:
+      linear-gradient(45deg, #eceef2 25%, transparent 25%),
+      linear-gradient(-45deg, #eceef2 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #eceef2 75%),
+      linear-gradient(-45deg, transparent 75%, #eceef2 75%);
+    background-size: 16px 16px;
+    background-position:
+      0 0,
+      0 8px,
+      8px -8px,
+      -8px 0;
+  }
+
+  .animate-overlay {
+    animation: overlay-in 0.16s ease-out;
+  }
+
+  .animate-panel {
+    animation: panel-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .animate-toast {
+    animation: toast-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .animate-fade {
+    animation: overlay-in 0.18s ease-out;
+  }
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-overlay,
+  .animate-panel,
+  .animate-toast,
+  .animate-fade {
+    animation: none;
+  }
+}
+
+/* ───────────────────────── 인쇄 최적화 ───────────────────────── */
+
+/* 일괄 인쇄용 문서는 화면에서는 숨겨 둔다. */
+.print-doc {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  /* 일괄 인쇄: 앱 화면과 대화상자를 숨기고 준비한 페이지들만 출력한다. */
+  body.print-batch .print-root,
+  body.print-batch [role="dialog"] {
+    display: none !important;
+  }
+
+  body.print-batch .print-doc {
+    display: block !important;
+  }
+
+  body.print-batch .print-sheet {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  body.print-batch .print-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  body.print-batch .print-sheet img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 245mm;
+    object-fit: contain;
+    margin: 0 auto;
+  }
+
+  body.print-batch .print-sheet-header {
+    width: 100%;
+    margin: 0 0 4mm;
+    padding: 0 0 3mm;
+    border-bottom: 1px solid #d0d5dd;
+    text-align: left;
+    break-after: avoid;
+  }
+
+  body.print-batch .print-sheet-header h1 {
+    font-size: 17pt;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #101828;
+  }
+
+  body.print-batch .print-sheet-header p {
+    margin-top: 1mm;
+    font-size: 9pt;
+    line-height: 1.45;
+    color: #667085;
+  }
+
+  body.print-batch .print-sheet-header .print-sheet-caption {
+    font-size: 8.5pt;
+    color: #98a2b3;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-hide {
+    display: none !important;
+  }
+
+  .print-root,
+  .print-body,
+  .print-main,
+  .print-viewer {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  .print-header {
+    display: block !important;
+    margin: 0 0 4mm !important;
+    padding: 0 0 3mm !important;
+    border-bottom: 1px solid #d0d5dd !important;
+    break-after: avoid;
+  }
+
+  .print-stage {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  .print-stage-inner {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .print-image-scroll,
+  .print-pdf-scroll {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    cursor: default !important;
+  }
+
+  .print-image-wrap {
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+  }
+
+  .print-image {
+    display: block !important;
+    position: static !important;
+    transform: none !important;
+    width: auto !important;
+    height: auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    max-height: 235mm !important;
+    margin: 0 auto !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .print-pdf-wrap {
+    display: block !important;
+    min-height: 0 !important;
+  }
+
+  .print-pdf-canvas {
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: 100% !important;
+    max-height: 235mm !important;
+    margin: 0 auto !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    break-inside: avoid;
+  }
+
+  /* 메모가 있으면 본문과 메모를 같은 페이지에 담도록 이미지를 조금 줄인다. */
+  .print-main:has(.print-memo) .print-image,
+  .print-main:has(.print-memo) .print-pdf-canvas {
+    max-height: 175mm !important;
+  }
+
+  .print-memo-section {
+    display: block !important;
+    margin: 5mm 0 0 !important;
+    padding: 4mm 0 0 !important;
+    border-top: 1px solid #d0d5dd !important;
+    background: #fff !important;
+  }
+
+  .print-memo {
+    display: block !important;
+    font-size: 11pt !important;
+    line-height: 1.65 !important;
+    color: #101828 !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
+  }
+
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  .thin-scroll,
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .thin-scroll::-webkit-scrollbar,
+  .no-scrollbar::-webkit-scrollbar {
+    display: none !important;
+  }
+}

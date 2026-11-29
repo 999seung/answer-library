@@ -1,0 +1,31 @@
+# 의존성 / 빌드 산출물
+node_modules
+.next
+out
+build
+*.tsbuildinfo
+next-env.d.ts
+
+# 환경변수 (절대 커밋하지 마세요)
+.env
+.env.local
+.env.*.local
+
+# 이 컴퓨터에 저장되는 자료 (백업하려면 이 폴더를 통째로 복사)
+data/
+
+# pdfjs 워커 (postinstall에서 자동 복사)
+public/pdf.worker.min.mjs
+
+# Cloudflare Tunnel 자격 증명 / 실제 설정 (절대 커밋 금지)
+deploy/cloudflared/config.yml
+deploy/cloudflared/*.json
+deploy/cloudflared/*.pem
+*.log
+
+# OS / 편집기
+.DS_Store
+Thumbs.db
+.vscode
+.idea
+npm-debug.log*

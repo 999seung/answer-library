@@ -1,0 +1,19 @@
+# Cloudflare Tunnel 설정 예시 (로컬 관리형 터널)
+#
+# 요즘은 대시보드에서 만드는 "원격 관리형 터널"을 권장합니다.
+# 그 방식은 이 파일이 필요 없고, `cloudflared service install <토큰>` 한 줄로 끝납니다.
+# (deploy/README.md 3절 참고)
+#
+# 아래는 직접 config.yml로 운영하고 싶을 때만 사용하세요.
+# 이 파일을 `config.yml`로 복사한 뒤 값을 채웁니다.
+# `config.yml`과 자격 증명 JSON은 절대 GitHub에 올리지 마세요(.gitignore 처리됨).
+
+tunnel: REPLACE_WITH_TUNNEL_ID
+credentials-file: C:\Windows\System32\config\systemprofile\.cloudflared\REPLACE_WITH_TUNNEL_ID.json
+
+ingress:
+  - hostname: answers.example.com
+    service: http://localhost:3000
+  - service: http_status:404
+
+logfile: C:\Cloudflared\cloudflared.log
