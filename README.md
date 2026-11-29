@@ -255,8 +255,18 @@ answer-library/
 
 - 전체 절차: [`deploy/README.md`](deploy/README.md)
 - 실행 스크립트: `scripts/start-prod.cmd`
-- 로그온 자동 시작: `scripts/install-autostart.ps1`
+- 로그온 자동 시작: `scripts/install-autostart.ps1` (관리자) 또는 `scripts/install-startup-shortcut.ps1` (관리자 불필요)
 - 데이터 위치 변경: `.env.local`에 `ANSWER_LIBRARY_DATA_DIR=...` 지정 (기본 `./data`)
+
+### 데스크톱 앱처럼 실행
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\make-icon.ps1       # 아이콘 생성
+powershell -ExecutionPolicy Bypass -File .\scripts\create-shortcut.ps1 # 바탕화면·시작메뉴 등록
+```
+
+- 바탕화면의 **수학 답지 라이브러리** 아이콘을 더블클릭하면 서버가 자동 시작되고, 브라우저 UI 없이 앱 창으로 열립니다.
+- 서버 종료: `scripts\stop-app.cmd`
 
 > ⚠️ OneDrive 동기화 폴더에서 SQLite를 실행하면 DB가 손상될 수 있습니다.
 > 배포용 사본은 `C:\answer-library`처럼 OneDrive 밖에 두는 것을 권장합니다.

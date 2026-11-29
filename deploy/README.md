@@ -129,6 +129,17 @@ powercfg /change hibernate-timeout-ac 0
 
 노트북이라면 덮개를 닫아도 꺼지지 않도록 전원 설정을 조정하세요.
 
+### 2-3. 바탕화면 앱 아이콘 (선택)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\make-icon.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\create-shortcut.ps1
+```
+
+- 바탕화면·시작메뉴에 **수학 답지 라이브러리** 아이콘이 생깁니다.
+- 더블클릭하면 서버가 꺼져 있을 때 자동으로 켜고, Chrome/Edge **앱 모드** 창으로 엽니다.
+- 서버 종료: `scripts\stop-app.cmd`
+
 ---
 
 ## 3. Cloudflare Tunnel 연결

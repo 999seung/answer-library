@@ -1,17 +1,17 @@
 @echo off
 setlocal
-rem 수학 답지 라이브러리 - 프로덕션 실행 스크립트
-rem 작업 스케줄러가 로그온 시 이 파일을 실행합니다.
+rem Math Answer Library - production start script
+rem Used by the startup shortcut.
 
 cd /d "%~dp0.."
 
 if not exist ".next\BUILD_ID" (
-  echo [answer-library] 프로덕션 빌드가 없습니다.
-  echo [answer-library] 먼저 "npm.cmd run build" 를 실행하세요.
+  echo [answer-library] Production build not found.
+  echo [answer-library] Run "npm.cmd run build" first.
   exit /b 1
 )
 
 set NODE_ENV=production
-echo [answer-library] 시작: %DATE% %TIME%
+echo [answer-library] start: %DATE% %TIME%
 call npm.cmd start
-echo [answer-library] 종료: %DATE% %TIME% (exit %ERRORLEVEL%)
+echo [answer-library] exit: %DATE% %TIME% (code %ERRORLEVEL%)
