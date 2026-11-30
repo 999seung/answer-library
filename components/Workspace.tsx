@@ -101,6 +101,7 @@ function WorkspaceInner() {
   const [seeding, setSeeding] = useState(false);
   const [batchBusy, setBatchBusy] = useState(false);
   const [viewerQueue, setViewerQueue] = useState<string[]>([]);
+  const [sidePanel, setSidePanel] = useState<"files" | "memo" | null>(null);
   const [printIds, setPrintIds] = useState<string[] | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
 
@@ -309,6 +310,7 @@ function WorkspaceInner() {
     setSelectedSet(null);
     setFiles([]);
     setViewerQueue([]);
+    setSidePanel(null);
   }, [flushMemo]);
 
   async function toggleStatus() {
@@ -705,7 +707,7 @@ function WorkspaceInner() {
           </div>
         ) : null}
 
-        <main className="print-main flex min-h-0 flex-1 flex-col overflow-hidden">
+        <main className="print-main relative flex min-h-0 flex-1 flex-col overflow-hidden">
           {selectedSet ? (
             <>
               <Viewer
@@ -720,6 +722,17 @@ function WorkspaceInner() {
                 onPrint={() => void handlePrint()}
                 onPrintAll={() => setPrintIds([selectedSet.id])}
                 onReorder={(fileId, direction) => void reorderFile(fileId, direction)}
+                sidePanel={sidePanel}
+                onSidePanelChange={setSidePanel}
+                memoPanel={
+                  <MemoPanel
+                    ref={memoRef}
+                    setId={selectedSet.id}
+                    initialMemo={selectedSet.memo}
+                    variant="panel"
+                    onClose={() => setSidePanel(null)}
+                  />
+                }
                 queuePosition={queuePosition}
                 onPrevSet={
                   queueIndex > 0 ? () => void openSetById(viewerQueue[queueIndex - 1]) : undefined
@@ -729,11 +742,6 @@ function WorkspaceInner() {
                     ? () => void openSetById(viewerQueue[queueIndex + 1])
                     : undefined
                 }
-              />
-              <MemoPanel
-                ref={memoRef}
-                setId={selectedSet.id}
-                initialMemo={selectedSet.memo}
               />
             </>
           ) : (

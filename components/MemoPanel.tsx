@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { Icon } from "@/components/icons";
-import { Button, Spinner } from "@/components/ui";
+import { Button, IconButton, Spinner } from "@/components/ui";
 import { updateAnswerSet } from "@/lib/api";
 import { friendlyError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
@@ -24,10 +24,13 @@ interface MemoPanelProps {
   setId: string;
   initialMemo: string | null;
   disabled?: boolean;
+  /** inline: 뷰어 아래 고정 높이 / panel: 오른쪽 드로어에 꽉 차게 */
+  variant?: "inline" | "panel";
+  onClose?: () => void;
 }
 
 export const MemoPanel = forwardRef<MemoHandle, MemoPanelProps>(function MemoPanel(
-  { setId, initialMemo, disabled = false },
+  { setId, initialMemo, disabled = false, variant = "inline", onClose },
   ref,
 ) {
   const [text, setText] = useState(initialMemo ?? "");
@@ -131,20 +134,40 @@ export const MemoPanel = forwardRef<MemoHandle, MemoPanelProps>(function MemoPan
       default:
         return {
           tone: "text-subtle",
-          label: savedAt ? "자동 저장됨" : "입력하면 자동 저장됩니다",
+          label: savedAt ? "자동 저장됨" : variant === "panel" ? "자동 저장" : "입력하면 자동 저장됩니다",
           icon: null,
         };
     }
   })();
 
   return (
-    <section className="print-memo-section shrink-0 border-t border-line bg-white px-3 py-2.5 sm:px-5 sm:py-3">
-      <div className="print-hide mx-auto flex h-[150px] max-w-5xl flex-col">
+    <section
+      className={cn(
+        "print-memo-section bg-white",
+        variant === "panel"
+          ? "flex h-full min-h-0 flex-col px-4 py-3"
+          : "shrink-0 border-t border-line px-3 py-2.5 sm:px-5 sm:py-3",
+      )}
+    >
+      <div
+        className={cn(
+          "print-hide mx-auto flex w-full flex-col",
+          variant === "panel" ? "h-full min-h-0 max-w-none" : "h-[150px] max-w-5xl",
+        )}
+      >
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <Icon name="pencil" className="h-3.5 w-3.5 text-slate-400" />
-            <h2 className="text-[12.5px] font-semibold text-ink">이 답지의 메모</h2>
-            <span className={cn("ml-1 flex items-center gap-1 text-[11.5px] font-medium", statusView.tone)}>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Icon name="pencil" className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            <h2 className="whitespace-nowrap text-[12.5px] font-semibold text-ink">이 답지의 메모</h2>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <span
+              className={cn(
+                "flex items-center gap-1 whitespace-nowrap text-[11px] font-medium",
+                statusView.tone,
+              )}
+            >
               {statusView.icon === "spinner" ? (
                 <Spinner className="h-3 w-3" />
               ) : statusView.icon ? (
@@ -152,12 +175,11 @@ export const MemoPanel = forwardRef<MemoHandle, MemoPanelProps>(function MemoPan
               ) : null}
               {statusView.label}
             </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="hidden text-[11px] tabular-nums text-subtle sm:inline">
-              {text.length}자
-            </span>
+            {variant === "inline" ? (
+              <span className="hidden text-[11px] tabular-nums text-subtle sm:inline">
+                {text.length}자
+              </span>
+            ) : null}
             <Button
               size="sm"
               variant="secondary"
@@ -167,6 +189,9 @@ export const MemoPanel = forwardRef<MemoHandle, MemoPanelProps>(function MemoPan
             >
               저장
             </Button>
+            {onClose ? (
+              <IconButton icon="x" label="메모 닫기" size="sm" onClick={onClose} />
+            ) : null}
           </div>
         </div>
 

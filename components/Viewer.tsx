@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { Badge, Button, IconButton, Skeleton, Spinner } from "@/components/ui";
 import { getSignedUrl } from "@/lib/storage";
@@ -19,6 +19,11 @@ interface ViewerProps {
   onPrint: () => void;
   onPrintAll: () => void;
   onReorder: (fileId: string, direction: -1 | 1) => void;
+  /** 오른쪽 보조 패널: 파일 목록 / 메모 */
+  sidePanel?: "files" | "memo" | null;
+  onSidePanelChange?: (panel: "files" | "memo" | null) => void;
+  /** 오른쪽 메모 드로어 내용. 인쇄를 위해 닫혀 있어도 마운트한다. */
+  memoPanel?: ReactNode;
   /** 여러 답지를 이어서 열었을 때의 위치. */
   queuePosition?: { index: number; total: number } | null;
   onPrevSet?: () => void;
@@ -37,6 +42,9 @@ export function Viewer({
   onPrint,
   onPrintAll,
   onReorder,
+  sidePanel = null,
+  onSidePanelChange,
+  memoPanel,
   queuePosition,
   onPrevSet,
   onNextSet,
@@ -76,6 +84,10 @@ export function Viewer({
 
       if (event.key === "Escape") {
         event.preventDefault();
+        if (sidePanel) {
+          onSidePanelChange?.(null);
+          return;
+        }
         onClose();
         return;
       }
@@ -93,7 +105,7 @@ export function Viewer({
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [goPrev, goNext, onClose, onNextSet, onPrevSet]);
+  }, [goPrev, goNext, onClose, onNextSet, onPrevSet, sidePanel, onSidePanelChange]);
 
   async function toggleFullscreen() {
     try {
@@ -111,7 +123,7 @@ export function Viewer({
   const fileKind = current?.mime_type === "application/pdf" ? "pdf" : "image";
 
   return (
-    <section className="print-viewer flex min-h-0 flex-1 flex-col bg-white">
+    <section className="print-viewer relative flex min-h-0 flex-1 flex-col bg-white">
       {/* 인쇄 전용 머리글 */}
       <div className="print-header hidden">
         <h1 className="text-[18pt] font-bold leading-tight text-black">{set.title}</h1>
@@ -340,112 +352,208 @@ export function Viewer({
             </button>
           </>
         ) : null}
+
+        {/* 오른쪽 보조 패널 아이콘 */}
+        <div
+          className={cn(
+            "print-hide absolute right-2 top-2 z-40 flex-col gap-1 rounded-xl border border-line bg-white/95 p-1 shadow-sm backdrop-blur",
+            sidePanel ? "hidden sm:flex" : "flex",
+          )}
+        >
+        <RailButton
+          icon="layers"
+          label="파일 목록"
+          active={sidePanel === "files"}
+          badge={files.length > 0 ? String(files.length) : undefined}
+          onClick={() => onSidePanelChange?.(sidePanel === "files" ? null : "files")}
+        />
+        <RailButton
+          icon="pencil"
+          label="메모"
+          active={sidePanel === "memo"}
+          onClick={() => onSidePanelChange?.(sidePanel === "memo" ? null : "memo")}
+        />
       </div>
 
-      {/* 파일 목록(썸네일) */}
-      <div className="print-hide shrink-0 border-t border-line bg-white px-3 py-2 sm:px-5">
-        <div className="mb-1.5 flex items-center justify-between">
-          <p className="text-[11.5px] font-medium text-subtle">
-            {files.length > 0 ? `파일 ${files.length}개` : "파일 없음"}
-            {current ? ` · ${index + 1}/${files.length}` : ""}
-          </p>
-          {files.length > 1 ? (
-            <p className="hidden text-[11px] text-subtle sm:block">썸네일에 마우스를 올리면 순서를 바꿀 수 있습니다</p>
-          ) : null}
-        </div>
+      {/* 파일 목록 드로어 */}
+      {sidePanel === "files" ? (
+        <aside className="print-hide absolute inset-y-0 right-0 z-30 flex w-[374px] max-w-[92vw] flex-col border-l border-line bg-white shadow-2xl sm:pr-[54px]">
+          <div className="flex shrink-0 items-center justify-between border-b border-line px-3 py-2">
+            <p className="text-[12.5px] font-semibold text-ink">
+              파일 {files.length}개
+              {current ? (
+                <span className="ml-1 font-normal text-subtle">
+                  {index + 1}/{files.length}
+                </span>
+              ) : null}
+            </p>
+            <IconButton icon="x" label="파일 목록 닫기" size="sm" onClick={() => onSidePanelChange?.(null)} />
+          </div>
 
-        <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
-          {files.map((file, fileIndex) => (
-            <FileTab
-              key={file.id}
-              file={file}
-              active={fileIndex === index}
-              order={fileIndex + 1}
-              thumbnailUrl={file.thumbnail_path ? urls[file.thumbnail_path] : urls[file.storage_path]}
-              onClick={() => setIndex(fileIndex)}
-              onMoveLeft={fileIndex > 0 ? () => onReorder(file.id, -1) : undefined}
-              onMoveRight={fileIndex < files.length - 1 ? () => onReorder(file.id, 1) : undefined}
-            />
-          ))}
-          {!filesLoading && files.length === 0 ? (
-            <p className="py-3 text-[12px] text-subtle">이미지나 PDF를 추가하면 여기에 표시됩니다.</p>
+          <div className="thin-scroll min-h-0 flex-1 overflow-y-auto p-2">
+            {filesLoading ? (
+              <div className="flex h-full items-center justify-center gap-2 text-[12.5px] text-muted">
+                <Spinner /> 불러오는 중…
+              </div>
+            ) : files.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
+                <Icon name="file-plus" className="h-7 w-7 text-slate-300" />
+                <p className="text-[12.5px] text-muted">첨부된 파일이 없습니다.</p>
+                <Button size="sm" variant="secondary" icon="upload" onClick={onEdit}>
+                  파일 추가
+                </Button>
+              </div>
+            ) : (
+              <ul className="space-y-1.5">
+                {files.map((file, fileIndex) => (
+                  <li key={file.id}>
+                    <FileListItem
+                      file={file}
+                      active={fileIndex === index}
+                      order={fileIndex + 1}
+                      thumbnailUrl={file.thumbnail_path ? urls[file.thumbnail_path] : urls[file.storage_path]}
+                      onClick={() => setIndex(fileIndex)}
+                      onMoveUp={fileIndex > 0 ? () => onReorder(file.id, -1) : undefined}
+                      onMoveDown={fileIndex < files.length - 1 ? () => onReorder(file.id, 1) : undefined}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {files.length > 1 ? (
+            <p className="shrink-0 border-t border-line px-3 py-2 text-[11px] leading-relaxed text-subtle">
+              ↑↓ 버튼으로 파일 순서를 바꿀 수 있습니다.
+            </p>
           ) : null}
+        </aside>
+      ) : null}
+
+        {/* 메모 드로어 - 인쇄를 위해 닫혀 있어도 마운트하고, 닫힘은 화면 밖으로 이동 */}
+        <div
+          className={cn(
+            "memo-drawer absolute inset-y-0 right-0 z-30 flex w-[414px] max-w-[94vw] flex-col border-l border-line bg-white shadow-2xl transition-transform duration-200 sm:pr-[54px]",
+            sidePanel === "memo" ? "translate-x-0" : "pointer-events-none translate-x-full shadow-none",
+          )}
+          aria-hidden={sidePanel !== "memo"}
+          inert={sidePanel !== "memo"}
+        >
+          {memoPanel}
         </div>
       </div>
     </section>
   );
 }
 
-/* ───────────────────────── 파일 탭 ───────────────────────── */
+/* ───────────────────────── 오른쪽 아이콘 ───────────────────────── */
 
-function FileTab({
+function RailButton({
+  icon,
+  label,
+  active,
+  badge,
+  onClick,
+}: {
+  icon: "layers" | "pencil";
+  label: string;
+  active: boolean;
+  badge?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      aria-pressed={active}
+      className={cn(
+        "relative flex h-9 w-9 items-center justify-center rounded-lg border transition",
+        active
+          ? "border-brand-300 bg-brand-50 text-brand-700"
+          : "border-transparent text-slate-600 hover:bg-slate-100",
+      )}
+    >
+      <Icon name={icon} className="h-4 w-4" />
+      {badge ? (
+        <span className="absolute -right-1 -top-1 min-w-[16px] rounded-full bg-brand-600 px-1 text-center text-[9px] font-bold leading-4 text-white">
+          {badge}
+        </span>
+      ) : null}
+    </button>
+  );
+}
+
+/* ───────────────────────── 파일 목록 항목 ───────────────────────── */
+
+function FileListItem({
   file,
   active,
   order,
   thumbnailUrl,
   onClick,
-  onMoveLeft,
-  onMoveRight,
+  onMoveUp,
+  onMoveDown,
 }: {
   file: AnswerFileRow;
   active: boolean;
   order: number;
   thumbnailUrl?: string;
   onClick: () => void;
-  onMoveLeft?: () => void;
-  onMoveRight?: () => void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
 }) {
   return (
-    <div className="group relative shrink-0">
-      <button
-        type="button"
-        onClick={onClick}
-        title={`${file.original_filename} · ${formatBytes(file.file_size)}`}
-        className={cn(
-          "relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-lg border bg-slate-50 transition-all",
-          active
-            ? "border-brand-500 ring-2 ring-brand-500/25"
-            : "border-line hover:border-brand-300",
-        )}
-      >
-        {file.mime_type === "application/pdf" ? (
-          <div className="flex flex-col items-center gap-0.5 text-red-500">
-            <Icon name="file-text" className="h-5 w-5" />
-            <span className="text-[9px] font-bold tracking-wide">PDF</span>
-          </div>
-        ) : thumbnailUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumbnailUrl} alt={file.original_filename} className="h-full w-full object-cover" />
-        ) : (
-          <Skeleton className="h-full w-full" />
-        )}
-        <span className="absolute left-0.5 top-0.5 rounded bg-slate-900/60 px-1 text-[9.5px] font-semibold text-white">
-          {order}
+    <div
+      className={cn(
+        "flex items-center gap-2 rounded-lg border p-1.5 transition",
+        active ? "border-brand-500 bg-brand-50/60" : "border-line hover:border-brand-300",
+      )}
+    >
+      <button type="button" onClick={onClick} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+        <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line bg-slate-50">
+          {file.mime_type === "application/pdf" ? (
+            <span className="flex flex-col items-center text-red-500">
+              <Icon name="file-text" className="h-4 w-4" />
+              <span className="text-[8px] font-bold tracking-wide">PDF</span>
+            </span>
+          ) : thumbnailUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={thumbnailUrl} alt={file.original_filename} className="h-full w-full object-cover" />
+          ) : (
+            <Skeleton className="h-full w-full" />
+          )}
+          <span className="absolute left-0 top-0 rounded-br bg-slate-900/60 px-1 text-[9px] font-semibold text-white">
+            {order}
+          </span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[12px] font-medium text-ink">{file.original_filename}</span>
+          <span className="mt-0.5 block text-[11px] text-subtle">{formatBytes(file.file_size)}</span>
         </span>
       </button>
 
-      {active && (onMoveLeft || onMoveRight) ? (
-        <div className="absolute -bottom-1 left-1/2 flex -translate-x-1/2 gap-0.5 rounded-full border border-line bg-white px-0.5 shadow-sm">
-          <button
-            type="button"
-            onClick={onMoveLeft}
-            disabled={!onMoveLeft}
-            aria-label="앞으로 이동"
-            className="flex h-4 w-4 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-25"
-          >
-            <Icon name="chevron-left" className="h-3 w-3" />
-          </button>
-          <button
-            type="button"
-            onClick={onMoveRight}
-            disabled={!onMoveRight}
-            aria-label="뒤로 이동"
-            className="flex h-4 w-4 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-25"
-          >
-            <Icon name="chevron-right" className="h-3 w-3" />
-          </button>
-        </div>
-      ) : null}
+      <span className="flex shrink-0 flex-col">
+        <button
+          type="button"
+          onClick={onMoveUp}
+          disabled={!onMoveUp}
+          aria-label="위로 이동"
+          className="flex h-4 w-4 items-center justify-center rounded text-slate-500 hover:bg-slate-100 disabled:opacity-25"
+        >
+          <Icon name="chevron-up" className="h-3 w-3" />
+        </button>
+        <button
+          type="button"
+          onClick={onMoveDown}
+          disabled={!onMoveDown}
+          aria-label="아래로 이동"
+          className="flex h-4 w-4 items-center justify-center rounded text-slate-500 hover:bg-slate-100 disabled:opacity-25"
+        >
+          <Icon name="chevron-down" className="h-3 w-3" />
+        </button>
+      </span>
     </div>
   );
 }
