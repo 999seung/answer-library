@@ -22,6 +22,7 @@ deploy/cloudflared/config.yml
 deploy/cloudflared/*.json
 deploy/cloudflared/*.pem
 *.log
+logs-server.txt
 
 # OS / 편집기
 .DS_Store
