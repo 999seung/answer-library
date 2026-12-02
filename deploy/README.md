@@ -46,7 +46,7 @@ SQLite는 실행 중 `library.db-wal` 파일을 계속 쓰는데, OneDrive가 �
 
 ```powershell
 # 개발 서버를 먼저 끈 뒤 실행
-robocopy "C:\Users\chgu1\OneDrive\바탕 화면\평생교육\answer-library" "C:\answer-library" /E /XD node_modules .next
+robocopy "<기존 프로젝트 폴더>" "C:\answer-library" /E /XD node_modules .next
 cd C:\answer-library
 npm.cmd install
 ```
